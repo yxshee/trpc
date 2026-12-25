@@ -77,9 +77,9 @@ export function experimental_createTRPCNextAppDirServer<
     const action = pathCopy.pop()!;
     const procedurePath = pathCopy.join('.');
     const procedureType = clientCallTypeToProcedureType(action);
-    const cacheTag = generateCacheTag(procedurePath, callOpts.args[0]);
 
     if (action === 'revalidate') {
+      const cacheTag = generateCacheTag(procedurePath, callOpts.args[0]);
       try {
         expireTag(cacheTag);
         return Promise.resolve({ revalidated: true });

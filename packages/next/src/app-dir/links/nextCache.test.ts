@@ -5,6 +5,7 @@ import { uneval } from 'devalue';
 import superjson from 'superjson';
 import { expect, test, vi } from 'vitest';
 import { z } from 'zod';
+import { experimental_createTRPCNextAppDirServer } from '../server';
 import { experimental_nextCacheLink } from './nextCache';
 
 // `unstable_cache` keeps a result as JSON, so the mock sends it through JSON
@@ -23,14 +24,16 @@ test('uncached mutations accept bigint input without building cache tags', async
       .input(z.bigint())
       .mutation(({ input }) => input + 1n),
   });
-  const client = createTRPCClient<typeof router>({
-    links: [
-      experimental_nextCacheLink({
-        router,
-        createContext: async () => ({}),
-        transformer: superjson,
-      }),
-    ],
+  const client = experimental_createTRPCNextAppDirServer<typeof router>({
+    config: () => ({
+      links: [
+        experimental_nextCacheLink({
+          router,
+          createContext: async () => ({}),
+          transformer: superjson,
+        }),
+      ],
+    }),
   });
 
   expect(await client.increment.mutate(41n)).toBe(42n);
