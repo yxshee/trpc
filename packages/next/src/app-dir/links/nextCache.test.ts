@@ -4,6 +4,7 @@ import type { CombinedDataTransformer } from '@trpc/server/unstable-core-do-not-
 import { uneval } from 'devalue';
 import superjson from 'superjson';
 import { expect, test, vi } from 'vitest';
+import { z } from 'zod';
 import { experimental_nextCacheLink } from './nextCache';
 
 // `unstable_cache` keeps a result as JSON, so the mock sends it through JSON
@@ -14,6 +15,26 @@ vi.mock('next/cache', () => ({
     async (...args: unknown[]) =>
       JSON.parse(JSON.stringify(await fn(...args))),
 }));
+
+test('uncached mutations accept bigint input without building cache tags', async () => {
+  const t = initTRPC.create({ transformer: superjson });
+  const router = t.router({
+    increment: t.procedure
+      .input(z.bigint())
+      .mutation(({ input }) => input + 1n),
+  });
+  const client = createTRPCClient<typeof router>({
+    links: [
+      experimental_nextCacheLink({
+        router,
+        createContext: async () => ({}),
+        transformer: superjson,
+      }),
+    ],
+  });
+
+  expect(await client.increment.mutate(41n)).toBe(42n);
+});
 
 test('serializes results with the output transformer, which reads them back', async () => {
   // superjson up, devalue down, as in "Different transformers for upload and

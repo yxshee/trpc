@@ -57,8 +57,6 @@ export function experimental_nextCacheLink<TRouter extends AnyRouter>(
       observable((observer) => {
         const { path, input, type, context } = op;
 
-        const cacheTag = generateCacheTag(path, input);
-        const cacheTags = generateCacheTags(path, input);
         // Let per-request revalidate override global revalidate
         const requestRevalidate =
           typeof context['revalidate'] === 'number' ||
@@ -70,7 +68,7 @@ export function experimental_nextCacheLink<TRouter extends AnyRouter>(
         const promise = opts
           .createContext()
           .then(async (ctx) => {
-            const callProc = async (_cachebuster: string) => {
+            const callProc = async (_cachebuster: string | null) => {
               //   // _cachebuster is not used by us but to make sure
               //   // that calls with different tags are properly separated
               //   // @link https://github.com/trpc/trpc/issues/4622
@@ -92,11 +90,11 @@ export function experimental_nextCacheLink<TRouter extends AnyRouter>(
             if (type === 'query') {
               return unstable_cache(callProc, path.split('.'), {
                 revalidate,
-                tags: cacheTags,
-              })(cacheTag);
+                tags: generateCacheTags(path, input),
+              })(generateCacheTag(path, input));
             }
 
-            return callProc(cacheTag);
+            return callProc(null);
           })
           .catch((cause) => {
             observer.error(TRPCClientError.from(cause));
