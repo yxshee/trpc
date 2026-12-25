@@ -304,7 +304,7 @@ export type DecorateQueryProcedure<
   ): void;
 
   /**
-   * @see https://tanstack.com/query/v5/docs/reference/QueryClient#queryclientsetquerydata
+   * @see https://tanstack.com/query/v5/docs/reference/QueryClient#queryclientsetqueriesdata
    */
   setQueriesData(
     /**
@@ -317,7 +317,10 @@ export type DecorateQueryProcedure<
       inferTransformedProcedureOutput<TRoot, TProcedure> | undefined
     >,
     options?: SetDataOptions,
-  ): [QueryKey, inferTransformedProcedureOutput<TRoot, TProcedure>];
+  ): [
+    QueryKey,
+    inferTransformedProcedureOutput<TRoot, TProcedure> | undefined,
+  ][];
 
   /**
    * @see https://tanstack.com/query/v5/docs/reference/QueryClient#queryclientsetquerydata

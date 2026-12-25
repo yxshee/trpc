@@ -1,7 +1,7 @@
 import { createQueryClient } from './__queryClient';
 import type { Post } from './__testHelpers';
 import { createAppRouter } from './__testHelpers';
-import { QueryObserver, skipToken } from '@tanstack/react-query';
+import { type QueryKey, QueryObserver, skipToken } from '@tanstack/react-query';
 import { createTRPCQueryUtils } from '@trpc/react-query';
 import { makeResource } from '@trpc/server/unstable-core-do-not-import';
 
@@ -238,6 +238,17 @@ describe('createTRPCQueryUtils()', () => {
     clientUtils.postById.setData('1', data);
 
     expect(clientUtils.postById.getData('1')).toEqual(data);
+
+    const updated = clientUtils.postById.setQueriesData(
+      '1',
+      {},
+      () => undefined,
+    );
+    expectTypeOf(updated).toEqualTypeOf<[QueryKey, Post | undefined][]>();
+    expect(updated).toEqual([
+      [clientUtils.postById.queryOptions('1').queryKey, undefined],
+    ]);
+    expect(clientUtils.postById.setQueriesData('2', {}, data)).toEqual([]);
   });
 
   test('cancelQuery()', async () => {
