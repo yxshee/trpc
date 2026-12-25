@@ -5,6 +5,7 @@ import type { DehydratedState } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { withTRPC } from '@trpc/next';
 import { ssrPrepass } from '@trpc/next/ssrPrepass';
+import { makeResource } from '@trpc/server/unstable-core-do-not-import';
 import type { AppType, NextPageContext } from 'next/dist/shared/lib/utils';
 import React from 'react';
 import { expect, vitest } from 'vitest';
@@ -289,6 +290,38 @@ describe('withTRPC()', () => {
       });
       expect(ssrFn).not.toHaveBeenCalled();
     });
+  });
+
+  test('useQueries skips disabled queries during SSR', async () => {
+    await using ctx = createAppRouter();
+    vi.stubGlobal('window', undefined);
+    using _window = makeResource({}, () => vi.unstubAllGlobals());
+    ctx.queryClient.setQueryDefaults([['allPosts']], { enabled: false });
+
+    const App: AppType = () => {
+      ctx.trpc.useQueries((t) => [
+        t.postById('1'),
+        t.postById('2', { enabled: false }),
+        t.allPosts(),
+      ]);
+      return null;
+    };
+    const Wrapped = withTRPC({
+      config: () => ({
+        ...ctx.trpcClientOptions,
+        queryClient: ctx.queryClient,
+      }),
+      ssr: true,
+      ssrPrepass,
+    })(App);
+
+    await Wrapped.getInitialProps?.({
+      AppTree: Wrapped,
+      Component: <div />,
+    } as any);
+
+    expect(ctx.resolvers.postById.mock.calls).toEqual([['1']]);
+    expect(ctx.resolvers.allPosts).not.toHaveBeenCalled();
   });
 
   test('useQueries', async () => {
