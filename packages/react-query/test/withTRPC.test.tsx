@@ -292,37 +292,45 @@ describe('withTRPC()', () => {
     });
   });
 
-  test('useQueries skips disabled queries during SSR', async () => {
-    await using ctx = createAppRouter();
-    vi.stubGlobal('window', undefined);
-    using _window = makeResource({}, () => vi.unstubAllGlobals());
-    ctx.queryClient.setQueryDefaults([['allPosts']], { enabled: false });
+  test.each(['client', 'key'])(
+    'useQueries skips disabled queries during SSR with %s defaults',
+    async (defaults) => {
+      await using ctx = createAppRouter();
+      vi.stubGlobal('window', undefined);
+      using _window = makeResource({}, () => vi.unstubAllGlobals());
+      if (defaults === 'client') {
+        ctx.queryClient.setDefaultOptions({ queries: { enabled: false } });
+        ctx.queryClient.setQueryDefaults([['postById']], { enabled: true });
+      } else {
+        ctx.queryClient.setQueryDefaults([['allPosts']], { enabled: false });
+      }
 
-    const App: AppType = () => {
-      ctx.trpc.useQueries((t) => [
-        t.postById('1'),
-        t.postById('2', { enabled: false }),
-        t.allPosts(),
-      ]);
-      return null;
-    };
-    const Wrapped = withTRPC({
-      config: () => ({
-        ...ctx.trpcClientOptions,
-        queryClient: ctx.queryClient,
-      }),
-      ssr: true,
-      ssrPrepass,
-    })(App);
+      const App: AppType = () => {
+        ctx.trpc.useQueries((t) => [
+          t.postById('1'),
+          t.postById('2', { enabled: false }),
+          t.allPosts(),
+        ]);
+        return null;
+      };
+      const Wrapped = withTRPC({
+        config: () => ({
+          ...ctx.trpcClientOptions,
+          queryClient: ctx.queryClient,
+        }),
+        ssr: true,
+        ssrPrepass,
+      })(App);
 
-    await Wrapped.getInitialProps?.({
-      AppTree: Wrapped,
-      Component: <div />,
-    } as any);
+      await Wrapped.getInitialProps?.({
+        AppTree: Wrapped,
+        Component: <div />,
+      } as any);
 
-    expect(ctx.resolvers.postById.mock.calls).toEqual([['1']]);
-    expect(ctx.resolvers.allPosts).not.toHaveBeenCalled();
-  });
+      expect(ctx.resolvers.postById.mock.calls).toEqual([['1']]);
+      expect(ctx.resolvers.allPosts).not.toHaveBeenCalled();
+    },
+  );
 
   test('useQueries', async () => {
     await using ctx = createAppRouter();
